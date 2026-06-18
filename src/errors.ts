@@ -19,3 +19,8 @@ export class StepExecutionError extends Error {
 export class AnnotationError extends Error {
   override readonly name = 'AnnotationError';
 }
+
+/** Gherkin .feature 解析失敗（語法錯誤、無可轉換內容）。 */
+export class GherkinParseError extends Error {
+  override readonly name = 'GherkinParseError';
+}

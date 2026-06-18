@@ -1,9 +1,12 @@
 #!/usr/bin/env node
+import { readFile, writeFile } from 'node:fs/promises';
+import path from 'node:path';
 import { Command } from 'commander';
 import { loadFlow } from './flow/flow-parser.js';
 import { runFlow } from './runner/runner.js';
 import { writeRun } from './emit/output-writer.js';
-import { FlowValidationError, StepExecutionError } from './errors.js';
+import { convertFeature } from './gherkin/gherkin-to-flow.js';
+import { FlowValidationError, StepExecutionError, GherkinParseError } from './errors.js';
 
 const program = new Command();
 
@@ -23,12 +26,52 @@ program
     await runCommand(flowFile, opts);
   });
 
+program
+  .command('gen')
+  .description('把 Gherkin .feature 轉成 flow 草稿（JSON）')
+  .argument('<feature-file>', '.feature 檔路徑')
+  .option('-o, --out <file>', '輸出 flow 草稿路徑（預設 <feature>.flow.json）')
+  .option('-n, --name <name>', '覆蓋 flow 名稱')
+  .action(async (featureFile: string, opts: GenCliOptions) => {
+    await genCommand(featureFile, opts);
+  });
+
 type RunCliOptions = {
   out: string;
   headed: boolean;
   name?: string;
   timeout: string;
 };
+
+type GenCliOptions = {
+  out?: string;
+  name?: string;
+};
+
+async function genCommand(featureFile: string, opts: GenCliOptions): Promise<void> {
+  let text: string;
+  try {
+    text = await readFile(featureFile, 'utf8');
+  } catch (err) {
+    fail(`無法讀取 feature 檔 ${featureFile}：${(err as Error).message}`);
+  }
+
+  try {
+    const { flow, warnings } = convertFeature(text, { name: opts.name });
+    const outPath =
+      opts.out ?? path.join(path.dirname(featureFile), `${path.basename(featureFile, path.extname(featureFile))}.flow.json`);
+    await writeFile(outPath, JSON.stringify(flow, null, 2) + '\n', 'utf8');
+
+    console.log(`✅ flow 草稿已產生：${outPath}（${flow.steps.length} 步）`);
+    if (warnings.length > 0) {
+      console.log(`⚠️  ${warnings.length} 項需人工補齊：`);
+      for (const w of warnings) console.log(`   - ${w}`);
+    }
+  } catch (err) {
+    if (err instanceof GherkinParseError) fail(err.message);
+    throw err;
+  }
+}
 
 async function runCommand(flowFile: string, opts: RunCliOptions): Promise<void> {
   const timeoutMs = Number.parseInt(opts.timeout, 10);
