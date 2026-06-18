@@ -4,6 +4,11 @@ coverage/
 output/
 *.tsbuildinfo
 
+# target/ — 真實 gherkin 腳本（含真實憑證），不進版控；保留資料夾結構與 .gitkeep
+/target/**
+!/target/
+!/target/.gitkeep
+
 # ASP session 執行期狀態檔（每次 session 重新生成，不進版控）
 .asp-managed-deny.json
 .asp-session-briefing.json
