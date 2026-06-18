@@ -42,6 +42,26 @@ omg gen login.feature --out my.json    # 指定輸出路徑
 - 引號內文字（中文「」或英文 `""`）→ `target`／`value`
 - 抽不到的欄位（url、無引號的 target）→ 填 `TODO:` 佔位並列出警告，供人工補齊
 
+## 真實腳本目錄 `target/`（不進版控）
+
+含**真實帳號/憑證**的 flow 與 `.feature` 腳本放在 `target/<domain>/`（如 `target/merak/`）。
+此目錄內容由 `.gitignore` 排除，**不會進版控**（只保留資料夾結構與 `.gitkeep`）。
+
+```
+target/
+└── merak/                      # 以 domain 分子目錄
+    ├── login.feature           # 真實腳本（被 gitignore，不提交）
+    └── login.flow.json
+```
+
+```bash
+omg gen target/merak/login.feature --out target/merak/login.flow.json
+omg run target/merak/login.flow.json --out ./output
+```
+
+> ⚠️ 公開的 `examples/` 一律用 placeholder 帳密；真實憑證只放 `target/`。
+> 切勿把憑證寫進 `examples/` 或任何進版控的檔案。
+
 ## Flow 檔格式
 
 ```jsonc
