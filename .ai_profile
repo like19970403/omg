@@ -1,0 +1,12 @@
+type: system
+level: 4
+mode: multi-agent
+workflow: standard
+hitl: standard
+rag: disabled
+guardrail: enabled
+autonomous: disabled
+orchestrator: enabled
+autopilot: disabled
+coding_style: enabled
+name: omg

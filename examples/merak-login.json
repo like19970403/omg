@@ -1,0 +1,10 @@
+{
+  "name": "merak-login",
+  "steps": [
+    { "action": "goto", "url": "https://console-dev.merak.kunansec.com/auth/login" },
+    { "action": "fill", "target": "Email", "value": "user@example.com" },
+    { "action": "fill", "target": "Password", "value": "your-password", "mask": true },
+    { "action": "click", "target": "LOG IN" },
+    { "action": "annotate", "text": "登入成功後將進入 Merak 主控台。" }
+  ]
+}

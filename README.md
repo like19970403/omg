@@ -1,0 +1,85 @@
+# omg — Operation Manual Generator
+
+類似 [Scribe](https://scribe.com/) 的操作手冊產生器：以宣告式 **flow 檔**描述瀏覽器操作，
+`omg` 用 Playwright 無頭執行、對每個動作目標截圖並畫紅框標註，產出 **Markdown 操作手冊**。
+
+- 架構決策：[ADR-001](docs/adr/ADR-001-initial-technology-stack.md)
+- MVP 規格：[SPEC-001](docs/specs/SPEC-001-mvp-flow-to-markdown-manual.md)
+
+## 安裝
+
+```bash
+make setup        # = npm install + npx playwright install chromium
+```
+
+## 使用
+
+```bash
+omg run examples/merak-login.json --out ./output
+# 開發中： npm run dev -- run examples/merak-login.json
+```
+
+| 旗標 | 預設 | 說明 |
+|------|------|------|
+| `--out <dir>` | `./output` | 輸出根目錄 |
+| `--headed` | （headless） | 顯示瀏覽器視窗 |
+| `--name <name>` | flow.name | 覆蓋 run 名稱 |
+| `--timeout <ms>` | `15000` | 每動作 timeout |
+
+產出：`output/<run-name>/manual.md` + `output/<run-name>/screenshots/step-NN.png`。
+
+## Flow 檔格式
+
+```jsonc
+{
+  "name": "merak-login",                  // 必填：run 名稱（輸出目錄與手冊標題）
+  "baseUrl": "https://app.example.com",   // 選填：相對 goto url 的前綴
+  "viewport": { "width": 1280, "height": 800 },  // 選填（預設 1280×800）
+  "steps": [
+    { "action": "goto", "url": "/auth/login" },
+    { "action": "fill", "target": "Email", "value": "user@example.com" },
+    { "action": "fill", "target": "Password", "value": "secret", "mask": true },
+    { "action": "click", "target": "LOG IN" },
+    { "action": "annotate", "text": "登入成功後會進入儀表板" }
+  ]
+}
+```
+
+### Step 類型
+
+| action | 必填 | 選填 | 說明 |
+|--------|------|------|------|
+| `goto` | `url` | `note` | 導航（無紅框） |
+| `click` | `target` 或 `selector` | `role`、`note` | 點擊；紅框畫在解析到的元素 |
+| `fill` | （`target` 或 `selector`）+ `value` | `role`、`mask`、`note` | 輸入；`mask:true` 在手冊中隱藏 value |
+| `press` | `key` | `target`、`selector`、`note` | 按鍵；有 target 才畫框 |
+| `annotate` | `text` | — | 純說明步驟（無截圖） |
+
+### target 語意定位
+
+`target` 填**使用者看得到的文字**（按鈕字樣、欄位 label/placeholder），執行時於頁面解析：
+
+```
+fill  : getByRole('textbox') → getByLabel → getByPlaceholder
+click : getByRole('button') → getByRole('link') → getByText(exact)
+```
+
+- 命中多個 → 報錯，請加 `role` 消歧義或改用 `selector`
+- 找不到 → 報錯並列出嘗試過的策略
+- `selector`（CSS）為逃生口：無文字的圖示鈕等情境使用；存在時跳過語意解析
+- `note` 覆蓋自動產生的步驟說明
+
+## MVP 限制
+
+- **截圖僅 viewport**：目標元素必須在 viewport 內（below-the-fold 的自動捲動為 post-MVP）
+- 步驟說明為規則式產生，不接 AI（`--ai` 為 post-MVP）
+- flow 僅支援 JSON（YAML 為 post-MVP）
+
+## 開發
+
+```bash
+npm test              # vitest（單元 + 整合；整合測試會啟動 headless Chromium）
+npm run test:coverage # 覆蓋率
+npm run lint          # eslint + tsc --noEmit
+npm run build         # tsup → dist/cli.js
+```

@@ -1,0 +1,14 @@
+node_modules/
+dist/
+coverage/
+output/
+*.tsbuildinfo
+
+# ASP session 執行期狀態檔（每次 session 重新生成，不進版控）
+.asp-managed-deny.json
+.asp-session-briefing.json
+.asp-compiled-profile.md
+.asp-fact-check.md
+.asp-audit-baseline.json
+.asp-test-result.json
+.asp-bypass-log.json

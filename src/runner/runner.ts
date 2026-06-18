@@ -1,0 +1,131 @@
+import { chromium, type Locator, type Page } from 'playwright';
+import { describeStep } from '../describe/describe-step.js';
+import type { Flow, Step } from '../flow/flow-schema.js';
+import { annotate } from '../annotate/annotator.js';
+import { resolveLocator, readMeta } from './locator-meta.js';
+import type { CapturedRun, CapturedStep, ElementMeta } from '../types.js';
+
+export type RunOptions = {
+  headed: boolean;
+  timeoutMs: number;
+  /** 覆蓋 flow.name 作為 run 名稱 */
+  name?: string;
+  /** ISO 時間戳（由呼叫端注入，便於測試與冪等） */
+  now?: string;
+};
+
+const DEFAULT_VIEWPORT = { width: 1280, height: 800 };
+
+/** 把人類可讀的 run 名稱轉成標題（kebab/snake → Title Case）。 */
+function humanizeTitle(name: string): string {
+  return name
+    .replace(/[-_]+/g, ' ')
+    .replace(/\b\w/g, (c) => c.toUpperCase())
+    .trim();
+}
+
+function resolveUrl(baseUrl: string | undefined, url: string): string {
+  return baseUrl ? new URL(url, baseUrl).toString() : url;
+}
+
+/** 執行整個 flow：逐步驅動 Playwright、截圖標註，回傳 CapturedRun。 */
+export async function runFlow(flow: Flow, options: RunOptions): Promise<CapturedRun> {
+  const name = options.name ?? flow.name;
+  const browser = await chromium.launch({ headless: !options.headed });
+  try {
+    const context = await browser.newContext({
+      viewport: flow.viewport ?? DEFAULT_VIEWPORT,
+      deviceScaleFactor: 1, // 維持 box ↔ 像素 1:1
+    });
+    const page = await context.newPage();
+    page.setDefaultTimeout(options.timeoutMs);
+
+    const steps: CapturedStep[] = [];
+    for (let i = 0; i < flow.steps.length; i++) {
+      steps.push(await captureStep(page, flow, flow.steps[i]!, i + 1, options));
+    }
+
+    return {
+      name,
+      title: humanizeTitle(name),
+      capturedAt: options.now ?? new Date().toISOString(),
+      steps,
+    };
+  } finally {
+    await browser.close();
+  }
+}
+
+async function captureStep(
+  page: Page,
+  flow: Flow,
+  step: Step,
+  index: number,
+  options: RunOptions,
+): Promise<CapturedStep> {
+  // annotate：純說明，無動作無截圖
+  if (step.action === 'annotate') {
+    return { index, action: 'annotate', description: describeStep(step), screenshot: null, boundingBox: null };
+  }
+
+  // goto：先導航，再截圖（無框）
+  if (step.action === 'goto') {
+    await page.goto(resolveUrl(flow.baseUrl, step.url), {
+      waitUntil: 'load',
+      timeout: options.timeoutMs,
+    });
+    const screenshot = await page.screenshot();
+    return { index, action: 'goto', description: describeStep(step), screenshot, boundingBox: null };
+  }
+
+  // press 無 target/selector：純鍵盤，截圖無框
+  if (step.action === 'press' && !step.target && !step.selector) {
+    const screenshot = await page.screenshot();
+    await page.keyboard.press(step.key);
+    return { index, action: 'press', description: describeStep(step), screenshot, boundingBox: null };
+  }
+
+  // 元素動作（click / fill / 帶 target 的 press）
+  const locator = await resolveLocator(page, step, index, options.timeoutMs);
+  const meta = await readMeta(locator);
+
+  // 動作前先截圖 + 畫框（呈現「即將操作」狀態）
+  const screenshot = await captureWithBox(page, meta, index);
+  // box 為 null = 元素隱藏/離畫面，動作無從執行 → 跳過動作但保留步驟（優雅降級，run 繼續）
+  if (meta.boundingBox !== null) {
+    await performAction(step, locator);
+  }
+
+  return {
+    index,
+    action: step.action,
+    description: describeStep(step, meta),
+    screenshot,
+    boundingBox: meta.boundingBox,
+  };
+}
+
+/** 截圖；boundingBox 有值則畫紅框，否則輸出無框截圖並警告（優雅降級）。 */
+async function captureWithBox(page: Page, meta: ElementMeta, index: number): Promise<Buffer> {
+  const raw = await page.screenshot();
+  if (meta.boundingBox === null) {
+    console.warn(`step ${index}: 目標 boundingBox 為 null（隱藏/離畫面），截圖不畫紅框`);
+    return raw;
+  }
+  const vp = page.viewportSize() ?? DEFAULT_VIEWPORT;
+  return annotate(raw, meta.boundingBox, vp);
+}
+
+async function performAction(step: Step, locator: Locator): Promise<void> {
+  switch (step.action) {
+    case 'click':
+      await locator.click();
+      break;
+    case 'fill':
+      await locator.fill(step.value);
+      break;
+    case 'press':
+      await locator.press(step.key);
+      break;
+  }
+}
