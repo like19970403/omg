@@ -1,0 +1,16 @@
+# Changelog
+
+格式依循 [Keep a Changelog](https://keepachangelog.com/zh-TW/1.1.0/)。
+
+## [Unreleased]
+
+### Added
+- MVP（SPEC-001）：`omg run <flow>` — 宣告式 JSON flow 驅動 Playwright，
+  逐步截圖、紅框標註動作目標，產出 Markdown 操作手冊。
+- 語意定位：`target`（可見文字）經 getByRole/getByLabel/getByPlaceholder/getByText 鏈解析；
+  `selector`（CSS）為逃生口；多命中與 0 命中皆明確報錯點名步驟。
+- SPA timing：解析 target 前先 `waitFor({state:'attached'})`，支援 React 等非同步 render 頁面
+  （經 `console-dev.merak.kunansec.com` 真實頁驗證）。
+- 隱藏元素優雅降級：`boundingBox` 為 null 時輸出無框截圖 + 警告並跳過該動作，run 繼續。
+- `mask` 旗標：手冊中隱藏 fill 的機敏值。
+- `annotate` 步驟：純說明、無截圖。

@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Fixture Login</title>
+  <style>
+    body { font-family: sans-serif; width: 480px; margin: 40px auto; }
+    label { display: block; margin-top: 12px; }
+    input { width: 300px; padding: 6px; }
+    button { margin-top: 12px; padding: 8px 16px; }
+    .toggle-password { width: 32px; height: 32px; padding: 0; }
+  </style>
+</head>
+<body>
+  <h1>Sign In Fixture</h1>
+  <form>
+    <label for="email">Email</label>
+    <input id="email" type="email" name="email">
+
+    <label for="password">Password</label>
+    <input id="password" type="password" name="password">
+    <!-- S5：無文字、無 aria-label 的圖示鈕，只能用 selector 逃生口 -->
+    <button type="button" class="toggle-password"></button>
+
+    <button type="button" id="login">LOG IN</button>
+    <!-- S3：隱藏元素（display:none），語意引擎找不到，selector 可解析但 boundingBox 為 null -->
+    <button type="button" id="hidden-btn" style="display:none">Hidden Action</button>
+  </form>
+
+  <!-- S4：兩個按鈕都含「Save」，target:"Save" 會多命中 -->
+  <div>
+    <button type="button">Save Draft</button>
+    <button type="button">Save All</button>
+  </div>
+</body>
+</html>
