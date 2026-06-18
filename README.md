@@ -28,6 +28,20 @@ omg run examples/merak-login.json --out ./output
 
 產出：`output/<run-name>/manual.md` + `output/<run-name>/screenshots/step-NN.png`。
 
+## 從 Gherkin 產生 flow 草稿（`omg gen`）
+
+已有 BDD `.feature` 檔時，可自動轉成 flow **草稿**（再補齊 TODO 即可餵給 `omg run`）：
+
+```bash
+omg gen login.feature                 # 產出 login.flow.json
+omg gen login.feature --out my.json    # 指定輸出路徑
+```
+
+- 支援中英文 `.feature`（用 `@cucumber/gherkin` 官方 parser，`keywordType` 語言中立）
+- `Then`（斷言）→ `annotate` 步驟；`When/Given/And` 依關鍵字判 `goto`/`fill`/`click`/`press`
+- 引號內文字（中文「」或英文 `""`）→ `target`／`value`
+- 抽不到的欄位（url、無引號的 target）→ 填 `TODO:` 佔位並列出警告，供人工補齊
+
 ## Flow 檔格式
 
 ```jsonc

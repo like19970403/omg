@@ -5,6 +5,12 @@
 ## [Unreleased]
 
 ### Added
+- **`omg gen <feature>`（SPEC-002）**：把 Gherkin `.feature` 轉成 flow 草稿（JSON）。
+  用 `@cucumber/gherkin` 官方 parser；`keywordType` 語言中立（Then→annotate）；
+  中英雙語關鍵字判動作種類；引號（中文「」/英文 `""`）抽 target/value；
+  缺漏欄位填 `TODO:` + 警告，不靜默丟失。產出草稿補齊後可被既有 flow schema 驗證。
+
+### Added（MVP / SPEC-001）
 - MVP（SPEC-001）：`omg run <flow>` — 宣告式 JSON flow 驅動 Playwright，
   逐步截圖、紅框標註動作目標，產出 Markdown 操作手冊。
 - 語意定位：`target`（可見文字）經 getByRole/getByLabel/getByPlaceholder/getByText 鏈解析；
