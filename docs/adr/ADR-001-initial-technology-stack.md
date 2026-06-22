@@ -112,6 +112,9 @@ flow 中的目標元素以**語意 `target`（使用者可見文字）**描述�
 - [ ] post-MVP：自動捲動以支援 below-the-fold 元素並維持座標對齊
 - [ ] post-MVP：`--ai` 旗標，以 Claude API 潤稿步驟說明（本 ADR 範圍外）
 - [ ] post-MVP：評估 YAML flow 檔輸入（MVP 僅 JSON）
+- [x] 2026-06-23：新增 `waitFor` 等待步驟（SPEC-003）— 沿用本 ADR 技術棧（Playwright auto-waiting），
+  非架構/技術棧變更，故不另開 ADR。解決 SPA 提交後跳轉的 race condition（click 後 token 尚未生效即 goto
+  會被 auth guard 踢回）。詳見 [SPEC-003](../specs/SPEC-003-waitfor-step.md)。
 
 ---
 

@@ -88,6 +88,7 @@ omg run target/merak/login.flow.json --out ./output
 | `fill` | （`target` 或 `selector`）+ `value` | `role`、`mask`、`note` | 輸入；`mask:true` 在手冊中隱藏 value |
 | `press` | `key` | `target`、`selector`、`note` | 按鍵；有 target 才畫框 |
 | `annotate` | `text` | — | 純說明步驟（無截圖） |
+| `waitFor` | （`urlContains`/`target`/`selector`/`ms` 擇一） | `state`(visible/hidden/attached)、`note` | 等待跳轉或元素；**純控制步驟，不截圖、不佔步驟編號**。用於 SPA 提交後跳轉避免 race |
 
 ### target 語意定位
 

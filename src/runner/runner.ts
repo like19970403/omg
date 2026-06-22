@@ -1,8 +1,9 @@
 import { chromium, type Locator, type Page } from 'playwright';
 import { describeStep } from '../describe/describe-step.js';
-import type { Flow, Step } from '../flow/flow-schema.js';
+import type { Flow, Step, WaitForStep } from '../flow/flow-schema.js';
 import { annotate } from '../annotate/annotator.js';
 import { resolveLocator, readMeta } from './locator-meta.js';
+import { StepExecutionError } from '../errors.js';
 import type { CapturedRun, CapturedStep, ElementMeta } from '../types.js';
 
 export type RunOptions = {
@@ -41,8 +42,15 @@ export async function runFlow(flow: Flow, options: RunOptions): Promise<Captured
     page.setDefaultTimeout(options.timeoutMs);
 
     const steps: CapturedStep[] = [];
+    let visibleIndex = 0; // waitFor 不佔步驟編號
     for (let i = 0; i < flow.steps.length; i++) {
-      steps.push(await captureStep(page, flow, flow.steps[i]!, i + 1, options));
+      const step = flow.steps[i]!;
+      if (step.action === 'waitFor') {
+        await runWaitFor(page, step, i + 1, options.timeoutMs);
+        continue;
+      }
+      visibleIndex++;
+      steps.push(await captureStep(page, flow, step, visibleIndex, options));
     }
 
     return {
@@ -56,10 +64,43 @@ export async function runFlow(flow: Flow, options: RunOptions): Promise<Captured
   }
 }
 
+/**
+ * 純控制步驟：依序滿足等待條件（urlContains → 元素 state → ms）。不截圖、不佔步驟號。
+ * timeout 內未達成 → StepExecutionError 附 step index 與條件。
+ */
+async function runWaitFor(
+  page: Page,
+  step: WaitForStep,
+  index: number,
+  timeoutMs: number,
+): Promise<void> {
+  try {
+    if (step.urlContains !== undefined) {
+      const needle = step.urlContains;
+      await page.waitForURL((u) => u.toString().includes(needle), { timeout: timeoutMs });
+    }
+    if (step.target || step.selector) {
+      const locator = step.selector
+        ? page.locator(step.selector)
+        : page.getByText(step.target!, { exact: true });
+      await locator.first().waitFor({ state: step.state ?? 'visible', timeout: timeoutMs });
+    }
+    if (step.ms !== undefined) {
+      await page.waitForTimeout(step.ms);
+    }
+  } catch {
+    const cond =
+      step.urlContains !== undefined
+        ? `urlContains "${step.urlContains}"（目前 ${page.url()}）`
+        : step.selector || step.target || `ms ${step.ms}`;
+    throw new StepExecutionError(`step ${index}: waitFor 等待逾時 — ${cond}`, index);
+  }
+}
+
 async function captureStep(
   page: Page,
   flow: Flow,
-  step: Step,
+  step: Exclude<Step, WaitForStep>,
   index: number,
   options: RunOptions,
 ): Promise<CapturedStep> {

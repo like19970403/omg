@@ -45,12 +45,23 @@ const annotateStep = z.strictObject({
   text: z.string().min(1),
 });
 
+const waitForStep = z.strictObject({
+  action: z.literal('waitFor'),
+  urlContains: z.string().min(1).optional(),
+  target,
+  selector,
+  state: z.enum(['visible', 'hidden', 'attached']).optional(),
+  ms: z.number().int().positive().optional(),
+  note,
+});
+
 export const stepSchema = z.discriminatedUnion('action', [
   gotoStep,
   clickStep,
   fillStep,
   pressStep,
   annotateStep,
+  waitForStep,
 ]);
 
 const viewportSchema = z.strictObject({
@@ -82,6 +93,20 @@ export const flowSchema = z
           message: `${step.action} 必須提供 target 或 selector`,
         });
       }
+      // waitFor 至少一個等待條件
+      if (
+        step.action === 'waitFor' &&
+        !step.urlContains &&
+        !step.target &&
+        !step.selector &&
+        step.ms === undefined
+      ) {
+        ctx.addIssue({
+          code: 'custom',
+          path: ['steps', i],
+          message: 'waitFor 必須提供 urlContains / target / selector / ms 之一',
+        });
+      }
     });
   });
 
@@ -90,3 +115,4 @@ export type Step = z.infer<typeof stepSchema>;
 export type ClickStep = Extract<Step, { action: 'click' }>;
 export type FillStep = Extract<Step, { action: 'fill' }>;
 export type PressStep = Extract<Step, { action: 'press' }>;
+export type WaitForStep = Extract<Step, { action: 'waitFor' }>;

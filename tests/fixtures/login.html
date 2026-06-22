@@ -32,5 +32,16 @@
     <button type="button">Save Draft</button>
     <button type="button">Save All</button>
   </div>
+
+  <!-- SPEC-003 waitFor：點「Reveal」後延遲 300ms 才顯示 #delayed -->
+  <button type="button" id="reveal">Reveal</button>
+  <div id="delayed" style="display:none">Delayed Content</div>
+  <script>
+    document.getElementById('reveal').addEventListener('click', function () {
+      setTimeout(function () {
+        document.getElementById('delayed').style.display = 'block';
+      }, 300);
+    });
+  </script>
 </body>
 </html>

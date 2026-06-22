@@ -5,6 +5,9 @@
 ## [Unreleased]
 
 ### Added
+- **`waitFor` 等待步驟（SPEC-003）**：新增 `{action:"waitFor"}`，可等 `urlContains` / 元素
+  `state`(visible/hidden/attached) / 固定 `ms`。純控制步驟——不截圖、不佔手冊步驟編號。
+  解決 SPA 提交後非同步跳轉的 race（如登入後 token 未生效即 goto 被踢回）。
 - **`omg gen <feature>`（SPEC-002）**：把 Gherkin `.feature` 轉成 flow 草稿（JSON）。
   用 `@cucumber/gherkin` 官方 parser；`keywordType` 語言中立（Then→annotate）；
   中英雙語關鍵字判動作種類；引號（中文「」/英文 `""`）抽 target/value；
