@@ -5,6 +5,9 @@
 ## [Unreleased]
 
 ### Added
+- **`omg pdf <manual.md>`（SPEC-006）**：把手冊 Markdown 轉 PDF（`marked` → HTML →
+  Playwright `page.pdf()`，複用既有 Chromium）。圖片以相對路徑內嵌、自動分頁。
+  中文內文需執行環境具備 CJK 字型（如 `fonts-noto-cjk`）。
 - **`omg merge <manifest>`（SPEC-005）**：依 manifest 設定檔把多份 run 手冊合併為單一手冊，
   自動生成目錄(TOC)、分章節，並把各 run 截圖複製到合併夾、重新編號為 `ch{N}-step-NN.png`
   （自包含、可攜，供後續轉 PDF）。

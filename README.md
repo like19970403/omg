@@ -85,6 +85,19 @@ manifest 格式：
 
 產出：`<out>/manual.md`（含 TOC + 各章節）+ `<out>/screenshots/ch{N}-step-NN.png`。
 
+## 匯出 PDF（`omg pdf`）
+
+把手冊（合併後或單一 run 的 manual.md）轉成 PDF：
+
+```bash
+omg pdf output/my-manual/manual.md --out my-manual.pdf --format A4
+```
+
+`marked` 轉 HTML → Playwright `page.pdf()` 渲染（複用既有 Chromium）；截圖以相對路徑內嵌。
+
+> ⚠️ **中文 PDF 需系統有 CJK 字型**：若內文中文顯示為方框（豆腐字），請安裝中文字型，例如
+> `sudo apt-get install -y fonts-noto-cjk`（截圖內的中文不受影響）。
+
 ## Flow 檔格式
 
 ```jsonc

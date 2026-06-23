@@ -120,6 +120,9 @@ flow 中的目標元素以**語意 `target`（使用者可見文字）**描述�
   （假成功）」與「`fill` 無法上傳檔案」兩個寫入流程缺口。詳見 [SPEC-004](../specs/SPEC-004-assert-upload-steps.md)。
 - [x] 2026-06-23：新增 `omg merge`（依 manifest 合併多份 run 手冊為單一手冊，複製截圖並重新編號）（SPEC-005）—
   純檔案讀寫、沿用既有 markdown 產出概念，非架構變更，不另開 ADR。詳見 [SPEC-005](../specs/SPEC-005-merge-manuals.md)。
+- [x] 2026-06-23：新增 `omg pdf`（Markdown 手冊轉 PDF）（SPEC-006）— 用既有 Playwright 的 `page.pdf()`
+  渲染（複用本 ADR 的 Chromium，零新增瀏覽器依賴）；Markdown→HTML 用 `marked`（新增一個輕量、成熟的
+  runtime 依賴）。屬功能擴充非架構變更，不另開 ADR。詳見 [SPEC-006](../specs/SPEC-006-pdf-export.md)。
 
 ---
 

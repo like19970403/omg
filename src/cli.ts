@@ -8,6 +8,7 @@ import { writeRun } from './emit/output-writer.js';
 import { convertFeature } from './gherkin/gherkin-to-flow.js';
 import { parseManifest } from './merge/merge-manifest.js';
 import { mergeManuals } from './merge/merge.js';
+import { exportPdf } from './pdf/pdf-export.js';
 import { FlowValidationError, StepExecutionError, GherkinParseError } from './errors.js';
 
 const program = new Command();
@@ -47,12 +48,33 @@ program
     await mergeCommand(manifestFile, opts);
   });
 
+program
+  .command('pdf')
+  .description('把手冊 manual.md 轉成 PDF（marked → Playwright page.pdf）')
+  .argument('<manual-file>', '手冊 manual.md 路徑（同層需有 screenshots/）')
+  .option('-o, --out <file>', '輸出 PDF 路徑（預設同名 .pdf）')
+  .option('-f, --format <size>', '紙張大小（A4 / Letter）', 'A4')
+  .action(async (manualFile: string, opts: { out?: string; format: string }) => {
+    await pdfCommand(manualFile, opts);
+  });
+
 type RunCliOptions = {
   out: string;
   headed: boolean;
   name?: string;
   timeout: string;
 };
+
+async function pdfCommand(manualFile: string, opts: { out?: string; format: string }): Promise<void> {
+  const out = opts.out ?? manualFile.replace(/\.md$/i, '') + '.pdf';
+  try {
+    await exportPdf(manualFile, out, opts.format);
+    console.log(`✅ PDF 已產生：${out}`);
+  } catch (err) {
+    if (err instanceof FlowValidationError) fail(err.message);
+    throw err;
+  }
+}
 
 async function mergeCommand(manifestFile: string, opts: { out?: string }): Promise<void> {
   let text: string;
