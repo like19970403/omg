@@ -1,8 +1,9 @@
 import { chromium, type Locator, type Page } from 'playwright';
 import { describeStep } from '../describe/describe-step.js';
-import type { Flow, Step } from '../flow/flow-schema.js';
+import type { Flow, Step, WaitForStep, AssertStep, UploadStep, ControlStep } from '../flow/flow-schema.js';
 import { annotate } from '../annotate/annotator.js';
 import { resolveLocator, readMeta } from './locator-meta.js';
+import { StepExecutionError } from '../errors.js';
 import type { CapturedRun, CapturedStep, ElementMeta } from '../types.js';
 
 export type RunOptions = {
@@ -41,8 +42,23 @@ export async function runFlow(flow: Flow, options: RunOptions): Promise<Captured
     page.setDefaultTimeout(options.timeoutMs);
 
     const steps: CapturedStep[] = [];
+    let visibleIndex = 0; // waitFor / assert 不佔步驟編號
     for (let i = 0; i < flow.steps.length; i++) {
-      steps.push(await captureStep(page, flow, flow.steps[i]!, i + 1, options));
+      const step = flow.steps[i]!;
+      if (step.action === 'waitFor') {
+        await runWaitFor(page, step, i + 1, options.timeoutMs);
+        continue;
+      }
+      if (step.action === 'assert') {
+        await runAssert(page, step, i + 1, options.timeoutMs);
+        continue;
+      }
+      visibleIndex++;
+      if (step.action === 'upload') {
+        steps.push(await captureUpload(page, step, visibleIndex));
+        continue;
+      }
+      steps.push(await captureStep(page, flow, step, visibleIndex, options));
     }
 
     return {
@@ -56,10 +72,104 @@ export async function runFlow(flow: Flow, options: RunOptions): Promise<Captured
   }
 }
 
+/**
+ * 純控制步驟：依序滿足等待條件（urlContains → 元素 state → ms）。不截圖、不佔步驟號。
+ * timeout 內未達成 → StepExecutionError 附 step index 與條件。
+ */
+async function runWaitFor(
+  page: Page,
+  step: WaitForStep,
+  index: number,
+  timeoutMs: number,
+): Promise<void> {
+  try {
+    if (step.urlContains !== undefined) {
+      const needle = step.urlContains;
+      await page.waitForURL((u) => u.toString().includes(needle), { timeout: timeoutMs });
+    }
+    if (step.target || step.selector) {
+      const locator = step.selector
+        ? page.locator(step.selector)
+        : page.getByText(step.target!, { exact: true });
+      await locator.first().waitFor({ state: step.state ?? 'visible', timeout: timeoutMs });
+    }
+    if (step.ms !== undefined) {
+      await page.waitForTimeout(step.ms);
+    }
+  } catch {
+    const cond =
+      step.urlContains !== undefined
+        ? `urlContains "${step.urlContains}"（目前 ${page.url()}）`
+        : step.selector || step.target || `ms ${step.ms}`;
+    throw new StepExecutionError(`step ${index}: waitFor 等待逾時 — ${cond}`, index);
+  }
+}
+
+/**
+ * 純驗證步驟：斷言頁面狀態以確認操作真的生效（防「假成功」）。不截圖、不佔步驟號。
+ * 任一條件不滿足 → StepExecutionError 附 step index 與未滿足條件。
+ */
+async function runAssert(
+  page: Page,
+  step: AssertStep,
+  index: number,
+  timeoutMs: number,
+): Promise<void> {
+  const fail = (cond: string): never => {
+    throw new StepExecutionError(`step ${index}: assert 失敗 — ${cond}`, index);
+  };
+  if (step.urlContains !== undefined && !page.url().includes(step.urlContains)) {
+    fail(`urlContains "${step.urlContains}"（目前 ${page.url()}）`);
+  }
+  if (step.selectorPresent !== undefined) {
+    const visible = await page
+      .locator(step.selectorPresent)
+      .first()
+      .isVisible()
+      .catch(() => false);
+    if (!visible) fail(`selectorPresent "${step.selectorPresent}" 不存在或不可見`);
+  }
+  if (step.textPresent !== undefined) {
+    // 等文字出現（給 timeout，因為操作結果可能非同步）
+    try {
+      await page.getByText(step.textPresent).first().waitFor({ state: 'visible', timeout: timeoutMs });
+    } catch {
+      fail(`textPresent "${step.textPresent}" 未出現`);
+    }
+  }
+  if (step.textAbsent !== undefined) {
+    const count = await page.getByText(step.textAbsent).count();
+    if (count > 0) fail(`textAbsent "${step.textAbsent}" 不該出現但出現了`);
+  }
+}
+
+/** 對 file input 設定檔案。file input 常隱藏 → 截圖標註周邊（box 可能 null → 無框降級）。 */
+async function captureUpload(page: Page, step: UploadStep, index: number): Promise<CapturedStep> {
+  const locator = page.locator(step.selector);
+  try {
+    await locator.setInputFiles(step.file);
+  } catch (err) {
+    throw new StepExecutionError(
+      `step ${index}: upload 失敗（${step.file}）— ${(err as Error).message.split('\n')[0]}`,
+      index,
+    );
+  }
+  const meta = await readMeta(locator);
+  const screenshot = await captureWithBox(page, meta, index);
+  const fileName = step.file.split('/').pop() ?? step.file;
+  return {
+    index,
+    action: 'upload',
+    description: step.note ?? `Upload file "${fileName}"`,
+    screenshot,
+    boundingBox: meta.boundingBox,
+  };
+}
+
 async function captureStep(
   page: Page,
   flow: Flow,
-  step: Step,
+  step: Exclude<Step, ControlStep | UploadStep>,
   index: number,
   options: RunOptions,
 ): Promise<CapturedStep> {

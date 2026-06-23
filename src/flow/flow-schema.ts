@@ -45,12 +45,41 @@ const annotateStep = z.strictObject({
   text: z.string().min(1),
 });
 
+const waitForStep = z.strictObject({
+  action: z.literal('waitFor'),
+  urlContains: z.string().min(1).optional(),
+  target,
+  selector,
+  state: z.enum(['visible', 'hidden', 'attached']).optional(),
+  ms: z.number().int().positive().optional(),
+  note,
+});
+
+const assertStep = z.strictObject({
+  action: z.literal('assert'),
+  textPresent: z.string().min(1).optional(),
+  textAbsent: z.string().min(1).optional(),
+  selectorPresent: z.string().min(1).optional(),
+  urlContains: z.string().min(1).optional(),
+  note,
+});
+
+const uploadStep = z.strictObject({
+  action: z.literal('upload'),
+  selector: z.string().min(1),
+  file: z.string().min(1),
+  note,
+});
+
 export const stepSchema = z.discriminatedUnion('action', [
   gotoStep,
   clickStep,
   fillStep,
   pressStep,
   annotateStep,
+  waitForStep,
+  assertStep,
+  uploadStep,
 ]);
 
 const viewportSchema = z.strictObject({
@@ -61,6 +90,7 @@ const viewportSchema = z.strictObject({
 export const flowSchema = z
   .strictObject({
     name: z.string().min(1),
+    project: z.string().min(1).optional(),
     baseUrl: z.string().min(1).optional(),
     viewport: viewportSchema.optional(),
     steps: z.array(stepSchema).min(1),
@@ -82,6 +112,34 @@ export const flowSchema = z
           message: `${step.action} 必須提供 target 或 selector`,
         });
       }
+      // waitFor 至少一個等待條件
+      if (
+        step.action === 'waitFor' &&
+        !step.urlContains &&
+        !step.target &&
+        !step.selector &&
+        step.ms === undefined
+      ) {
+        ctx.addIssue({
+          code: 'custom',
+          path: ['steps', i],
+          message: 'waitFor 必須提供 urlContains / target / selector / ms 之一',
+        });
+      }
+      // assert 至少一個斷言條件
+      if (
+        step.action === 'assert' &&
+        !step.textPresent &&
+        !step.textAbsent &&
+        !step.selectorPresent &&
+        !step.urlContains
+      ) {
+        ctx.addIssue({
+          code: 'custom',
+          path: ['steps', i],
+          message: 'assert 必須提供 textPresent / textAbsent / selectorPresent / urlContains 之一',
+        });
+      }
     });
   });
 
@@ -90,3 +148,8 @@ export type Step = z.infer<typeof stepSchema>;
 export type ClickStep = Extract<Step, { action: 'click' }>;
 export type FillStep = Extract<Step, { action: 'fill' }>;
 export type PressStep = Extract<Step, { action: 'press' }>;
+export type WaitForStep = Extract<Step, { action: 'waitFor' }>;
+export type AssertStep = Extract<Step, { action: 'assert' }>;
+export type UploadStep = Extract<Step, { action: 'upload' }>;
+/** 不產生可見步驟（不截圖、不佔編號）的控制步驟 */
+export type ControlStep = WaitForStep | AssertStep;

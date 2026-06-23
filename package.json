@@ -23,6 +23,7 @@
     "@cucumber/gherkin": "^40.0.0",
     "@cucumber/messages": "^33.0.2",
     "commander": "^14.0.3",
+    "marked": "^18.0.5",
     "playwright": "^1.60.0",
     "sharp": "^0.35.1",
     "zod": "^4.4.3"

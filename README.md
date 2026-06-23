@@ -62,6 +62,58 @@ omg run target/merak/login.flow.json --out ./output
 > ⚠️ 公開的 `examples/` 一律用 placeholder 帳密；真實憑證只放 `target/`。
 > 切勿把憑證寫進 `examples/` 或任何進版控的檔案。
 
+## project 分層輸出
+
+flow 與 manifest 可加 `"project": "<name>"` 欄位，讓同一專案的輸出分層存放、個別頁面與完整手冊不混雜：
+
+```
+output/<project>/
+├── manual/          # omg merge 的最終完整手冊（manual.md + PDF + screenshots/）
+└── runs/            # omg run 的各個別頁面
+    ├── <run-1>/
+    └── <run-2>/
+```
+
+flow 加 `"project": "cert-manager"` → `omg run` 輸出至 `output/cert-manager/runs/<run>/`；
+manifest 加同欄位 → `omg merge` 輸出至 `output/cert-manager/manual/`，並預設從 `runs/` 讀各章。
+無 `project` 時維持 `output/<run-name>/` 舊行為（向後相容）。
+
+## 合併多份手冊（`omg merge`）
+
+把多個 run 的手冊合併成一本有目錄、分章節的單一手冊（截圖複製到合併夾並重新編號）：
+
+```bash
+omg merge book.manifest.json --out ./output/my-manual
+```
+
+manifest 格式：
+
+```jsonc
+{
+  "title": "CertManager 使用者操作手冊",
+  "inputDir": "output",                       // 各 run 目錄的根（預設 ./output）
+  "chapters": [
+    { "run": "cert-manager-login", "title": "登入與授權" },   // run = output 下的 run 目錄名
+    { "run": "cert-manager-dashboard" }                       // title 省略則用該 run 手冊的 H1
+  ]
+}
+```
+
+產出：`<out>/manual.md`（含 TOC + 各章節）+ `<out>/screenshots/ch{N}-step-NN.png`。
+
+## 匯出 PDF（`omg pdf`）
+
+把手冊（合併後或單一 run 的 manual.md）轉成 PDF：
+
+```bash
+omg pdf output/my-manual/manual.md --out my-manual.pdf --format A4
+```
+
+`marked` 轉 HTML → Playwright `page.pdf()` 渲染（複用既有 Chromium）；截圖以相對路徑內嵌。
+
+> ⚠️ **中文 PDF 需系統有 CJK 字型**：若內文中文顯示為方框（豆腐字），請安裝中文字型，例如
+> `sudo apt-get install -y fonts-noto-cjk`（截圖內的中文不受影響）。
+
 ## Flow 檔格式
 
 ```jsonc
@@ -88,6 +140,9 @@ omg run target/merak/login.flow.json --out ./output
 | `fill` | （`target` 或 `selector`）+ `value` | `role`、`mask`、`note` | 輸入；`mask:true` 在手冊中隱藏 value |
 | `press` | `key` | `target`、`selector`、`note` | 按鍵；有 target 才畫框 |
 | `annotate` | `text` | — | 純說明步驟（無截圖） |
+| `waitFor` | （`urlContains`/`target`/`selector`/`ms` 擇一） | `state`(visible/hidden/attached)、`note` | 等待跳轉或元素；**純控制步驟，不截圖、不佔步驟編號**。用於 SPA 提交後跳轉避免 race |
+| `assert` | （`textPresent`/`textAbsent`/`selectorPresent`/`urlContains` 擇一） | `note` | **驗證**頁面狀態確認操作生效（防假成功）；純控制步驟，不截圖、不佔編號。失敗即報錯 |
+| `upload` | `selector`（file input）+ `file`（路徑） | `note` | 對 `input[type=file]` 上傳檔案（`fill` 無法上傳）；計入手冊步驟 |
 
 ### target 語意定位
 

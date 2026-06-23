@@ -112,6 +112,21 @@ flow 中的目標元素以**語意 `target`（使用者可見文字）**描述�
 - [ ] post-MVP：自動捲動以支援 below-the-fold 元素並維持座標對齊
 - [ ] post-MVP：`--ai` 旗標，以 Claude API 潤稿步驟說明（本 ADR 範圍外）
 - [ ] post-MVP：評估 YAML flow 檔輸入（MVP 僅 JSON）
+- [x] 2026-06-23：新增 `waitFor` 等待步驟（SPEC-003）— 沿用本 ADR 技術棧（Playwright auto-waiting），
+  非架構/技術棧變更，故不另開 ADR。解決 SPA 提交後跳轉的 race condition（click 後 token 尚未生效即 goto
+  會被 auth guard 踢回）。詳見 [SPEC-003](../specs/SPEC-003-waitfor-step.md)。
+- [x] 2026-06-23：新增 `assert`（驗證操作成果）與 `upload`（檔案上傳）步驟（SPEC-004）— 沿用本 ADR 技術棧
+  （Playwright locator 斷言 / `setInputFiles`），非架構變更，不另開 ADR。解決「腳本跑完無報錯但操作未生效
+  （假成功）」與「`fill` 無法上傳檔案」兩個寫入流程缺口。詳見 [SPEC-004](../specs/SPEC-004-assert-upload-steps.md)。
+- [x] 2026-06-23：新增 `omg merge`（依 manifest 合併多份 run 手冊為單一手冊，複製截圖並重新編號）（SPEC-005）—
+  純檔案讀寫、沿用既有 markdown 產出概念，非架構變更，不另開 ADR。詳見 [SPEC-005](../specs/SPEC-005-merge-manuals.md)。
+- [x] 2026-06-23：新增 `omg pdf`（Markdown 手冊轉 PDF）（SPEC-006）— 用既有 Playwright 的 `page.pdf()`
+  渲染（複用本 ADR 的 Chromium，零新增瀏覽器依賴）；Markdown→HTML 用 `marked`（新增一個輕量、成熟的
+  runtime 依賴）。屬功能擴充非架構變更，不另開 ADR。詳見 [SPEC-006](../specs/SPEC-006-pdf-export.md)。
+- [x] 2026-06-23：新增 **project 概念**（SPEC-007）— flow/manifest 加 `project` 欄位，使 `run` 輸出至
+  `<out>/<project>/runs/<run>/`、`merge` 輸出至 `<out>/<project>/manual/`，讓個別頁面 run 與最終完整手冊
+  在輸出結構上明確分層、不混雜。純輸出路徑組織、向後相容（無 project 時維持舊行為），非架構變更，不另開
+  ADR。詳見 [SPEC-007](../specs/SPEC-007-project-layout.md)。
 
 ---
 

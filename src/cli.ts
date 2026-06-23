@@ -6,6 +6,9 @@ import { loadFlow } from './flow/flow-parser.js';
 import { runFlow } from './runner/runner.js';
 import { writeRun } from './emit/output-writer.js';
 import { convertFeature } from './gherkin/gherkin-to-flow.js';
+import { parseManifest } from './merge/merge-manifest.js';
+import { mergeManuals } from './merge/merge.js';
+import { exportPdf } from './pdf/pdf-export.js';
 import { FlowValidationError, StepExecutionError, GherkinParseError } from './errors.js';
 
 const program = new Command();
@@ -36,12 +39,59 @@ program
     await genCommand(featureFile, opts);
   });
 
+program
+  .command('merge')
+  .description('依 manifest 合併多份 run 手冊為單一手冊（複製截圖、重新編號）')
+  .argument('<manifest-file>', '合併 manifest（JSON）路徑')
+  .option('-o, --out <dir>', '合併輸出夾（預設 ./output/<手冊標題>）')
+  .action(async (manifestFile: string, opts: { out?: string }) => {
+    await mergeCommand(manifestFile, opts);
+  });
+
+program
+  .command('pdf')
+  .description('把手冊 manual.md 轉成 PDF（marked → Playwright page.pdf）')
+  .argument('<manual-file>', '手冊 manual.md 路徑（同層需有 screenshots/）')
+  .option('-o, --out <file>', '輸出 PDF 路徑（預設同名 .pdf）')
+  .option('-f, --format <size>', '紙張大小（A4 / Letter）', 'A4')
+  .action(async (manualFile: string, opts: { out?: string; format: string }) => {
+    await pdfCommand(manualFile, opts);
+  });
+
 type RunCliOptions = {
   out: string;
   headed: boolean;
   name?: string;
   timeout: string;
 };
+
+async function pdfCommand(manualFile: string, opts: { out?: string; format: string }): Promise<void> {
+  const out = opts.out ?? manualFile.replace(/\.md$/i, '') + '.pdf';
+  try {
+    await exportPdf(manualFile, out, opts.format);
+    console.log(`✅ PDF 已產生：${out}`);
+  } catch (err) {
+    if (err instanceof FlowValidationError) fail(err.message);
+    throw err;
+  }
+}
+
+async function mergeCommand(manifestFile: string, opts: { out?: string }): Promise<void> {
+  let text: string;
+  try {
+    text = await readFile(manifestFile, 'utf8');
+  } catch (err) {
+    fail(`無法讀取 manifest ${manifestFile}：${(err as Error).message}`);
+  }
+  try {
+    const manifest = parseManifest(text, manifestFile);
+    const dir = await mergeManuals(manifest, opts.out);
+    console.log(`✅ 合併手冊已產生：${dir}/manual.md（${manifest.chapters.length} 章）`);
+  } catch (err) {
+    if (err instanceof FlowValidationError || err instanceof StepExecutionError) fail(err.message);
+    throw err;
+  }
+}
 
 type GenCliOptions = {
   out?: string;
@@ -84,8 +134,8 @@ async function runCommand(flowFile: string, opts: RunCliOptions): Promise<void> 
     const flow = await loadFlow(flowFile);
     // 2. 執行捕捉
     const run = await runFlow(flow, { headed: opts.headed, timeoutMs, name: opts.name });
-    // 3. 寫出
-    const dir = await writeRun(run, opts.out);
+    // 3. 寫出（有 project → <out>/<project>/runs/<run>/）
+    const dir = await writeRun(run, opts.out, flow.project);
     console.log(`✅ 手冊已產生：${dir}/manual.md（${run.steps.length} 步）`);
   } catch (err) {
     if (err instanceof FlowValidationError || err instanceof StepExecutionError) {

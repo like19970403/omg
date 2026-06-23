@@ -1,11 +1,11 @@
-import type { ClickStep, Step } from '../flow/flow-schema.js';
+import type { ClickStep, Step, ControlStep, UploadStep } from '../flow/flow-schema.js';
 import type { ElementMeta } from '../types.js';
 
 /**
- * 規則式步驟說明（MVP 不接 AI）。
+ * 規則式步驟說明（MVP 不接 AI）。控制步驟（waitFor/assert）與 upload 自有描述，故型別排除。
  * 優先序：annotate 原文 > note 覆蓋 > 依 action 的規則模板。
  */
-export function describeStep(step: Step, meta?: ElementMeta): string {
+export function describeStep(step: Exclude<Step, ControlStep | UploadStep>, meta?: ElementMeta): string {
   if (step.action === 'annotate') return step.text;
   if (step.note) return step.note;
 
