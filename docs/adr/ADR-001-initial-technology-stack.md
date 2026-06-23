@@ -115,6 +115,9 @@ flow 中的目標元素以**語意 `target`（使用者可見文字）**描述�
 - [x] 2026-06-23：新增 `waitFor` 等待步驟（SPEC-003）— 沿用本 ADR 技術棧（Playwright auto-waiting），
   非架構/技術棧變更，故不另開 ADR。解決 SPA 提交後跳轉的 race condition（click 後 token 尚未生效即 goto
   會被 auth guard 踢回）。詳見 [SPEC-003](../specs/SPEC-003-waitfor-step.md)。
+- [x] 2026-06-23：新增 `assert`（驗證操作成果）與 `upload`（檔案上傳）步驟（SPEC-004）— 沿用本 ADR 技術棧
+  （Playwright locator 斷言 / `setInputFiles`），非架構變更，不另開 ADR。解決「腳本跑完無報錯但操作未生效
+  （假成功）」與「`fill` 無法上傳檔案」兩個寫入流程缺口。詳見 [SPEC-004](../specs/SPEC-004-assert-upload-steps.md)。
 
 ---
 

@@ -36,6 +36,15 @@
   <!-- SPEC-003 waitFor：點「Reveal」後延遲 300ms 才顯示 #delayed -->
   <button type="button" id="reveal">Reveal</button>
   <div id="delayed" style="display:none">Delayed Content</div>
+
+  <!-- SPEC-004 upload：file input，上傳後顯示檔名於 #filename -->
+  <input type="file" id="upload" />
+  <span id="filename"></span>
+  <script>
+    document.getElementById('upload').addEventListener('change', function (e) {
+      document.getElementById('filename').textContent = (e.target.files[0] || {}).name || '';
+    });
+  </script>
   <script>
     document.getElementById('reveal').addEventListener('click', function () {
       setTimeout(function () {

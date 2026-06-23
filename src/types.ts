@@ -17,7 +17,7 @@ export type ElementMeta = {
 export type CapturedStep = {
   /** 1-based 步驟編號 */
   index: number;
-  action: 'goto' | 'click' | 'fill' | 'press' | 'annotate';
+  action: 'goto' | 'click' | 'fill' | 'press' | 'annotate' | 'upload';
   description: string;
   /** 已標註（或無框）的 PNG；annotate-only 步驟為 null */
   screenshot: Buffer | null;

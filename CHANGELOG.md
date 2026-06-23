@@ -5,6 +5,11 @@
 ## [Unreleased]
 
 ### Added
+- **`assert` 驗證 + `upload` 上傳步驟（SPEC-004）**：
+  - `assert`（純驗證、不佔步驟編號）：`textPresent` / `textAbsent` / `selectorPresent` / `urlContains`
+    斷言頁面狀態，確認操作真的生效——解決「腳本跑完無報錯但操作未生效」的假成功。
+  - `upload`（可見步驟）：對 `input[type=file]` 以 Playwright `setInputFiles` 上傳檔案，
+    解決 `fill` 無法上傳的限制（如憑證匯入精靈）。
 - **`waitFor` 等待步驟（SPEC-003）**：新增 `{action:"waitFor"}`，可等 `urlContains` / 元素
   `state`(visible/hidden/attached) / 固定 `ms`。純控制步驟——不截圖、不佔手冊步驟編號。
   解決 SPA 提交後非同步跳轉的 race（如登入後 token 未生效即 goto 被踢回）。

@@ -89,6 +89,8 @@ omg run target/merak/login.flow.json --out ./output
 | `press` | `key` | `target`、`selector`、`note` | 按鍵；有 target 才畫框 |
 | `annotate` | `text` | — | 純說明步驟（無截圖） |
 | `waitFor` | （`urlContains`/`target`/`selector`/`ms` 擇一） | `state`(visible/hidden/attached)、`note` | 等待跳轉或元素；**純控制步驟，不截圖、不佔步驟編號**。用於 SPA 提交後跳轉避免 race |
+| `assert` | （`textPresent`/`textAbsent`/`selectorPresent`/`urlContains` 擇一） | `note` | **驗證**頁面狀態確認操作生效（防假成功）；純控制步驟，不截圖、不佔編號。失敗即報錯 |
+| `upload` | `selector`（file input）+ `file`（路徑） | `note` | 對 `input[type=file]` 上傳檔案（`fill` 無法上傳）；計入手冊步驟 |
 
 ### target 語意定位
 
