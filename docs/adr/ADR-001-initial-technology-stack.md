@@ -118,6 +118,8 @@ flow 中的目標元素以**語意 `target`（使用者可見文字）**描述�
 - [x] 2026-06-23：新增 `assert`（驗證操作成果）與 `upload`（檔案上傳）步驟（SPEC-004）— 沿用本 ADR 技術棧
   （Playwright locator 斷言 / `setInputFiles`），非架構變更，不另開 ADR。解決「腳本跑完無報錯但操作未生效
   （假成功）」與「`fill` 無法上傳檔案」兩個寫入流程缺口。詳見 [SPEC-004](../specs/SPEC-004-assert-upload-steps.md)。
+- [x] 2026-06-23：新增 `omg merge`（依 manifest 合併多份 run 手冊為單一手冊，複製截圖並重新編號）（SPEC-005）—
+  純檔案讀寫、沿用既有 markdown 產出概念，非架構變更，不另開 ADR。詳見 [SPEC-005](../specs/SPEC-005-merge-manuals.md)。
 
 ---
 

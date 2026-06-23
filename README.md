@@ -62,6 +62,29 @@ omg run target/merak/login.flow.json --out ./output
 > ⚠️ 公開的 `examples/` 一律用 placeholder 帳密；真實憑證只放 `target/`。
 > 切勿把憑證寫進 `examples/` 或任何進版控的檔案。
 
+## 合併多份手冊（`omg merge`）
+
+把多個 run 的手冊合併成一本有目錄、分章節的單一手冊（截圖複製到合併夾並重新編號）：
+
+```bash
+omg merge book.manifest.json --out ./output/my-manual
+```
+
+manifest 格式：
+
+```jsonc
+{
+  "title": "CertManager 使用者操作手冊",
+  "inputDir": "output",                       // 各 run 目錄的根（預設 ./output）
+  "chapters": [
+    { "run": "cert-manager-login", "title": "登入與授權" },   // run = output 下的 run 目錄名
+    { "run": "cert-manager-dashboard" }                       // title 省略則用該 run 手冊的 H1
+  ]
+}
+```
+
+產出：`<out>/manual.md`（含 TOC + 各章節）+ `<out>/screenshots/ch{N}-step-NN.png`。
+
 ## Flow 檔格式
 
 ```jsonc

@@ -5,6 +5,9 @@
 ## [Unreleased]
 
 ### Added
+- **`omg merge <manifest>`（SPEC-005）**：依 manifest 設定檔把多份 run 手冊合併為單一手冊，
+  自動生成目錄(TOC)、分章節，並把各 run 截圖複製到合併夾、重新編號為 `ch{N}-step-NN.png`
+  （自包含、可攜，供後續轉 PDF）。
 - **`assert` 驗證 + `upload` 上傳步驟（SPEC-004）**：
   - `assert`（純驗證、不佔步驟編號）：`textPresent` / `textAbsent` / `selectorPresent` / `urlContains`
     斷言頁面狀態，確認操作真的生效——解決「腳本跑完無報錯但操作未生效」的假成功。
