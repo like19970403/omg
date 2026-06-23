@@ -123,6 +123,10 @@ flow 中的目標元素以**語意 `target`（使用者可見文字）**描述�
 - [x] 2026-06-23：新增 `omg pdf`（Markdown 手冊轉 PDF）（SPEC-006）— 用既有 Playwright 的 `page.pdf()`
   渲染（複用本 ADR 的 Chromium，零新增瀏覽器依賴）；Markdown→HTML 用 `marked`（新增一個輕量、成熟的
   runtime 依賴）。屬功能擴充非架構變更，不另開 ADR。詳見 [SPEC-006](../specs/SPEC-006-pdf-export.md)。
+- [x] 2026-06-23：新增 **project 概念**（SPEC-007）— flow/manifest 加 `project` 欄位，使 `run` 輸出至
+  `<out>/<project>/runs/<run>/`、`merge` 輸出至 `<out>/<project>/manual/`，讓個別頁面 run 與最終完整手冊
+  在輸出結構上明確分層、不混雜。純輸出路徑組織、向後相容（無 project 時維持舊行為），非架構變更，不另開
+  ADR。詳見 [SPEC-007](../specs/SPEC-007-project-layout.md)。
 
 ---
 

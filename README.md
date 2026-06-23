@@ -62,6 +62,22 @@ omg run target/merak/login.flow.json --out ./output
 > ⚠️ 公開的 `examples/` 一律用 placeholder 帳密；真實憑證只放 `target/`。
 > 切勿把憑證寫進 `examples/` 或任何進版控的檔案。
 
+## project 分層輸出
+
+flow 與 manifest 可加 `"project": "<name>"` 欄位，讓同一專案的輸出分層存放、個別頁面與完整手冊不混雜：
+
+```
+output/<project>/
+├── manual/          # omg merge 的最終完整手冊（manual.md + PDF + screenshots/）
+└── runs/            # omg run 的各個別頁面
+    ├── <run-1>/
+    └── <run-2>/
+```
+
+flow 加 `"project": "cert-manager"` → `omg run` 輸出至 `output/cert-manager/runs/<run>/`；
+manifest 加同欄位 → `omg merge` 輸出至 `output/cert-manager/manual/`，並預設從 `runs/` 讀各章。
+無 `project` 時維持 `output/<run-name>/` 舊行為（向後相容）。
+
 ## 合併多份手冊（`omg merge`）
 
 把多個 run 的手冊合併成一本有目錄、分章節的單一手冊（截圖複製到合併夾並重新編號）：

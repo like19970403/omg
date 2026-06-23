@@ -3,6 +3,7 @@ import { FlowValidationError } from '../errors.js';
 
 const manifestSchema = z.strictObject({
   title: z.string().min(1),
+  project: z.string().min(1).optional(),
   inputDir: z.string().min(1).optional(),
   chapters: z
     .array(

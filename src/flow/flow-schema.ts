@@ -90,6 +90,7 @@ const viewportSchema = z.strictObject({
 export const flowSchema = z
   .strictObject({
     name: z.string().min(1),
+    project: z.string().min(1).optional(),
     baseUrl: z.string().min(1).optional(),
     viewport: viewportSchema.optional(),
     steps: z.array(stepSchema).min(1),

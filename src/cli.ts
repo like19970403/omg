@@ -134,8 +134,8 @@ async function runCommand(flowFile: string, opts: RunCliOptions): Promise<void> 
     const flow = await loadFlow(flowFile);
     // 2. 執行捕捉
     const run = await runFlow(flow, { headed: opts.headed, timeoutMs, name: opts.name });
-    // 3. 寫出
-    const dir = await writeRun(run, opts.out);
+    // 3. 寫出（有 project → <out>/<project>/runs/<run>/）
+    const dir = await writeRun(run, opts.out, flow.project);
     console.log(`✅ 手冊已產生：${dir}/manual.md（${run.steps.length} 步）`);
   } catch (err) {
     if (err instanceof FlowValidationError || err instanceof StepExecutionError) {

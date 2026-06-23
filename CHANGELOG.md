@@ -5,6 +5,9 @@
 ## [Unreleased]
 
 ### Added
+- **project 概念（SPEC-007）**：flow / merge manifest 可加 `project` 欄位，使輸出分層為
+  `<out>/<project>/runs/<run>/`（個別頁面）與 `<out>/<project>/manual/`（最終完整手冊），
+  讓個別 run 與完整手冊明確區分、不混雜。無 project 時維持舊路徑（向後相容）。
 - **`omg pdf <manual.md>`（SPEC-006）**：把手冊 Markdown 轉 PDF（`marked` → HTML →
   Playwright `page.pdf()`，複用既有 Chromium）。圖片以相對路徑內嵌、自動分頁。
   中文內文需執行環境具備 CJK 字型（如 `fonts-noto-cjk`）。

@@ -39,8 +39,14 @@ export async function mergeManuals(
   manifest: Manifest,
   outDirArg?: string,
 ): Promise<string> {
-  const inputDir = manifest.inputDir ?? './output';
-  const outDir = outDirArg ?? path.join('./output', slugify(manifest.title));
+  const baseDir = manifest.inputDir ?? './output';
+  // 有 project：個別 run 預設從 <base>/<project>/runs/ 讀；手冊輸出 <base>/<project>/manual/
+  const inputDir = manifest.project ? path.join(baseDir, manifest.project, 'runs') : baseDir;
+  const outDir =
+    outDirArg ??
+    (manifest.project
+      ? path.join(baseDir, manifest.project, 'manual')
+      : path.join('./output', slugify(manifest.title)));
 
   // 冪等：先清空輸出夾
   await rm(outDir, { recursive: true, force: true });
